@@ -5,6 +5,7 @@ import StepTwo from './components/StepTwo';
 import StepThree from './components/StepThree';
 import ResultStep from './components/ResultStep';
 import { fetchMetadata, fetchPrediction } from './api';
+import { orderCategoryOptions } from './options';
 import type { CategoryOptions, PredictionResponse, SalaryFormData } from './types';
 import './App.css';
 
@@ -23,7 +24,8 @@ function App() {
   const [options, setOptions] = useState<CategoryOptions>(emptyOptions);
   const [isLoading, setIsLoading] = useState(false);
   const [isMetadataLoading, setIsMetadataLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [metadataError, setMetadataError] = useState<string | null>(null);
+  const [predictionError, setPredictionError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<SalaryFormData>({
     job_title: "",
@@ -43,11 +45,11 @@ function App() {
     fetchMetadata()
       .then((data) => {
         if (!isCurrent) return;
-        setOptions({ ...emptyOptions, ...data.categories });
+        setOptions(orderCategoryOptions({ ...emptyOptions, ...data.categories }));
       })
       .catch((err: unknown) => {
         if (!isCurrent) return;
-        setError(err instanceof Error ? err.message : "Failed to load prediction metadata.");
+        setMetadataError(err instanceof Error ? err.message : "Failed to load prediction metadata.");
       })
       .finally(() => {
         if (isCurrent) setIsMetadataLoading(false);
@@ -64,13 +66,13 @@ function App() {
 
   const submitForm = async () => {
     setIsLoading(true);
-    setError(null);
+    setPredictionError(null);
     try {
       const data = await fetchPrediction(formData);
       setPrediction(data);
       setStep(4);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setPredictionError(err instanceof Error ? err.message : 'An unexpected error occurred');
       setStep(4);
     } finally {
       setIsLoading(false);
@@ -81,7 +83,7 @@ function App() {
   const prevStep = () => setStep(s => Math.max(s - 1, 1));
   const resetFlow = () => {
     setPrediction(null);
-    setError(null);
+    setPredictionError(null);
     setStep(1);
   };
 
@@ -102,6 +104,7 @@ function App() {
               updateField={updateField} 
               nextStep={nextStep} 
               isMetadataLoading={isMetadataLoading}
+              metadataError={metadataError}
             />
           )}
           {step === 2 && (
@@ -128,7 +131,7 @@ function App() {
             <ResultStep 
               key="result"
               prediction={prediction}
-              error={error}
+              error={predictionError}
               resetFlow={resetFlow}
             />
           )}

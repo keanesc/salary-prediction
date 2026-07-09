@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Pen } from "lucide-react";
+import { getOptionLabel } from "../options";
 import type { CategoryOptions, SalaryFormData, UpdateField } from "../types";
 
 type StepThreeProps = {
@@ -15,6 +16,7 @@ type StepThreeProps = {
 export default function StepThree({ formData, options, updateField, prevStep, submitForm, isLoading }: StepThreeProps) {
   const [customEdu, setCustomEdu] = useState(!options.education_level.includes(formData.education_level) && formData.education_level !== "");
   const [customLoc, setCustomLoc] = useState(!options.location.includes(formData.location) && formData.location !== "");
+  const canSubmit = Boolean(formData.education_level && formData.company_size && formData.location && formData.remote_work);
 
   return (
     <motion.div
@@ -45,6 +47,7 @@ export default function StepThree({ formData, options, updateField, prevStep, su
             <button 
               key={edu} 
               type="button"
+              aria-pressed={formData.education_level === edu && !customEdu}
               className={`pill-btn ${formData.education_level === edu && !customEdu ? 'active' : ''}`}
               onClick={() => { setCustomEdu(false); updateField("education_level", edu); }}
             >
@@ -55,7 +58,8 @@ export default function StepThree({ formData, options, updateField, prevStep, su
             <input
               type="text"
               className="pill-input"
-              placeholder="Enter Education..."
+              placeholder="Enter education level..."
+              aria-label="Custom education level"
               value={formData.education_level}
               onChange={(e) => updateField("education_level", e.target.value)}
               autoFocus
@@ -79,6 +83,7 @@ export default function StepThree({ formData, options, updateField, prevStep, su
             <button 
               key={size} 
               type="button"
+              aria-pressed={formData.company_size === size}
               className={`pill-btn ${formData.company_size === size ? 'active' : ''}`}
               onClick={() => updateField("company_size", size)}
             >
@@ -95,6 +100,7 @@ export default function StepThree({ formData, options, updateField, prevStep, su
             <button 
               key={loc} 
               type="button"
+              aria-pressed={formData.location === loc && !customLoc}
               className={`pill-btn ${formData.location === loc && !customLoc ? 'active' : ''}`}
               onClick={() => { setCustomLoc(false); updateField("location", loc); }}
             >
@@ -105,7 +111,8 @@ export default function StepThree({ formData, options, updateField, prevStep, su
             <input
               type="text"
               className="pill-input"
-              placeholder="Enter Location..."
+              placeholder="Enter location..."
+              aria-label="Custom location"
               value={formData.location}
               onChange={(e) => updateField("location", e.target.value)}
               autoFocus
@@ -129,14 +136,19 @@ export default function StepThree({ formData, options, updateField, prevStep, su
             <button 
               key={mode} 
               type="button"
+              aria-pressed={formData.remote_work === mode}
               className={`pill-btn ${formData.remote_work === mode ? 'active' : ''}`}
               onClick={() => updateField("remote_work", mode)}
             >
-              {mode}
+              {getOptionLabel("remote_work", mode)}
             </button>
           ))}
         </div>
       </div>
+
+      {!canSubmit && (
+        <p className="form-hint" role="status">Choose one option in each section to calculate your estimate.</p>
+      )}
 
       <div className="card-footer">
         <button className="nav-btn secondary" onClick={prevStep} disabled={isLoading}>
@@ -145,7 +157,7 @@ export default function StepThree({ formData, options, updateField, prevStep, su
         <button 
           className="nav-btn primary" 
           onClick={submitForm} 
-          disabled={isLoading || !formData.education_level || !formData.company_size || !formData.location || !formData.remote_work}
+          disabled={isLoading || !canSubmit}
         >
           {isLoading ? <div className="spinner"></div> : "Predict Salary \u2192"}
         </button>

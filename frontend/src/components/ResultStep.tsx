@@ -49,6 +49,22 @@ export default function ResultStep({ prediction, error, resetFlow }: ResultStepP
     );
   }
 
+  if (!prediction) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        style={{ textAlign: 'center', padding: '3rem 1rem' }}
+      >
+        <h2 style={{ marginBottom: '1rem' }}>No prediction available.</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '3rem' }}>Try again with your salary details.</p>
+        <button className="nav-btn secondary" onClick={resetFlow} style={{ margin: '0 auto' }}>
+          &larr; Edit inputs
+        </button>
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -81,7 +97,7 @@ export default function ResultStep({ prediction, error, resetFlow }: ResultStepP
             <span>Model estimate: {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(prediction.model_prediction)}</span>
           )}
           {prediction.warnings.map((warning) => (
-            <p key={warning}>{warning}</p>
+            <p className="prediction-warning" key={warning}>{warning}</p>
           ))}
         </div>
       )}
@@ -94,7 +110,7 @@ export default function ResultStep({ prediction, error, resetFlow }: ResultStepP
         onClick={resetFlow} 
         style={{ margin: '0 auto' }}
       >
-        &larr; Recalculate
+        &larr; Edit inputs
       </motion.button>
     </motion.div>
   );

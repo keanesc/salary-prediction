@@ -133,6 +133,14 @@
   color: #fff;
 }
 
+.pill-btn:focus-visible,
+.nav-btn:focus-visible,
+.pill-input:focus-visible,
+.custom-range:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
 .pill-btn.active {
   background-color: var(--btn-active-bg);
   color: var(--btn-active-text);
@@ -155,6 +163,23 @@
 .pill-input:focus {
   border-color: #fff;
   background-color: #222;
+}
+
+.inline-alert {
+  background-color: rgba(255, 77, 79, 0.08);
+  border: 1px solid rgba(255, 77, 79, 0.35);
+  border-radius: 10px;
+  color: #ffb3b5;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-bottom: 2rem;
+  padding: 0.85rem 1rem;
+}
+
+.form-hint {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin-top: -1rem;
 }
 
 /* Custom Range Sliders */
@@ -309,6 +334,14 @@
   flex-basis: 100%;
 }
 
+.prediction-warning {
+  background-color: rgba(255, 193, 7, 0.08);
+  border: 1px solid rgba(255, 193, 7, 0.25);
+  border-radius: 10px;
+  color: #ffd666;
+  padding: 0.65rem 0.85rem;
+}
+
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -339,5 +372,33 @@
   
   .slider-value {
     font-size: 1.5rem;
+  }
+
+  .card-footer {
+    gap: 1rem;
+  }
+
+  .nav-btn {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-container {
+    padding: 0.75rem;
+  }
+
+  .wizard-card {
+    padding: 1rem;
+  }
+
+  .pill-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .slider-info,
+  .card-footer {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

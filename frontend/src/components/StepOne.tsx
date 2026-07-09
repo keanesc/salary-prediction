@@ -9,9 +9,10 @@ type StepOneProps = {
   updateField: UpdateField;
   nextStep: () => void;
   isMetadataLoading: boolean;
+  metadataError: string | null;
 };
 
-export default function StepOne({ formData, options, updateField, nextStep, isMetadataLoading }: StepOneProps) {
+export default function StepOne({ formData, options, updateField, nextStep, isMetadataLoading, metadataError }: StepOneProps) {
   const [customJob, setCustomJob] = useState(!options.job_title.includes(formData.job_title) && formData.job_title !== "");
   const [customIndustry, setCustomIndustry] = useState(!options.industry.includes(formData.industry) && formData.industry !== "");
 
@@ -37,6 +38,12 @@ export default function StepOne({ formData, options, updateField, nextStep, isMe
         </div>
       </div>
 
+      {metadataError && (
+        <div className="inline-alert" role="alert">
+          {metadataError} You can still enter custom values below.
+        </div>
+      )}
+
       <div className="section">
         <h3>JOB TITLE</h3>
         <div className="pill-grid">
@@ -44,6 +51,7 @@ export default function StepOne({ formData, options, updateField, nextStep, isMe
             <button 
               key={job} 
               type="button"
+              aria-pressed={formData.job_title === job && !customJob}
               className={`pill-btn ${formData.job_title === job && !customJob ? 'active' : ''}`}
               onClick={() => { setCustomJob(false); updateField("job_title", job); }}
             >
@@ -54,7 +62,8 @@ export default function StepOne({ formData, options, updateField, nextStep, isMe
             <input
               type="text"
               className="pill-input"
-              placeholder="Enter Title..."
+              placeholder="Enter title..."
+              aria-label="Custom job title"
               value={formData.job_title}
               onChange={(e) => updateField("job_title", e.target.value)}
               autoFocus
@@ -78,6 +87,7 @@ export default function StepOne({ formData, options, updateField, nextStep, isMe
             <button 
               key={ind} 
               type="button"
+              aria-pressed={formData.industry === ind && !customIndustry}
               className={`pill-btn ${formData.industry === ind && !customIndustry ? 'active' : ''}`}
               onClick={() => { setCustomIndustry(false); updateField("industry", ind); }}
             >
@@ -88,7 +98,8 @@ export default function StepOne({ formData, options, updateField, nextStep, isMe
             <input
               type="text"
               className="pill-input"
-              placeholder="Enter Industry..."
+              placeholder="Enter industry..."
+              aria-label="Custom industry"
               value={formData.industry}
               onChange={(e) => updateField("industry", e.target.value)}
               autoFocus
@@ -107,7 +118,7 @@ export default function StepOne({ formData, options, updateField, nextStep, isMe
 
       <div className="card-footer" style={{ justifyContent: 'flex-end' }}>
         <button className="nav-btn primary" onClick={nextStep} disabled={isMetadataLoading || !formData.job_title || !formData.industry}>
-          {isMetadataLoading ? "Loading..." : "Continue >"}
+          {isMetadataLoading ? "Loading..." : "Continue ->"}
         </button>
       </div>
     </motion.div>

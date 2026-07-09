@@ -46,6 +46,7 @@ export default function StepTwo({ formData, updateField, nextStep, prevStep }: S
             type="range" 
             min="0" max="30" 
             className="custom-range"
+            aria-label="Years of experience"
             value={formData.experience_years}
             onChange={(e) => updateField("experience_years", Number.parseInt(e.target.value))}
           />
@@ -69,6 +70,7 @@ export default function StepTwo({ formData, updateField, nextStep, prevStep }: S
             type="range" 
             min="1" max="40" 
             className="custom-range"
+            aria-label="Skills count"
             value={formData.skills_count}
             onChange={(e) => updateField("skills_count", Number.parseInt(e.target.value))}
           />
@@ -92,6 +94,7 @@ export default function StepTwo({ formData, updateField, nextStep, prevStep }: S
             type="range" 
             min="0" max="15" 
             className="custom-range"
+            aria-label="Certifications"
             value={formData.certifications}
             onChange={(e) => updateField("certifications", Number.parseInt(e.target.value))}
           />

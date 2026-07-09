@@ -25,7 +25,7 @@ body {
   min-height: 100vh;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
   overflow-x: hidden;
   background-image: radial-gradient(circle at 50% 30%, #1a1a1a 0%, #000000 60%);
   background-size: cover;
@@ -37,6 +37,7 @@ body {
   width: 100%;
   display: flex;
   justify-content: center;
+  min-height: 100vh;
 }
 
 button {
