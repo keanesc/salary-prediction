@@ -1,62 +1,31 @@
 from __future__ import annotations
 
 import os
-import json
 import warnings
-from functools import lru_cache
 
-import joblib
-import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
 
-from google import genai
-from google.genai import types
-
-from research.config import FEATURE_COLUMNS, MODEL_PATH, METADATA_PATH
+from .confidence import find_unknown_categories, score_confidence
+from .gemini_service import GeminiUnavailable, predict_with_gemini
+from .model_service import get_categories, load_metadata, predict_with_model
+from .schemas import MetadataResponse, SalaryInput, SalaryPrediction
 
 warnings.filterwarnings("ignore", message="X does not have valid feature names")
 
 
-class SalaryInput(BaseModel):
-    job_title: str = Field(..., examples=["Data Scientist"])
-    experience_years: int = Field(..., ge=0, examples=[5])
-    education_level: str = Field(..., examples=["Master"])
-    skills_count: int = Field(..., ge=0, examples=[10])
-    industry: str = Field(..., examples=["Technology"])
-    company_size: str = Field(..., examples=["Large"])
-    location: str = Field(..., examples=["USA"])
-    remote_work: str = Field(..., examples=["Hybrid"])
-    certifications: int = Field(..., ge=0, examples=[2])
-
-
-class SalaryPrediction(BaseModel):
-    predicted_salary: float
-
-
-@lru_cache(maxsize=1)
-def load_model():
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(f"Model artifact not found: {MODEL_PATH}")
-    return joblib.load(MODEL_PATH)
-
-
-@lru_cache(maxsize=1)
-def get_allowed_categories():
-    if METADATA_PATH.exists():
-        with open(METADATA_PATH) as f:
-            data = json.load(f)
-            return data.get("input_categories", {})
-    return {}
-
-
 app = FastAPI(title="Salary Prediction API", version="0.1.0")
+
+
+def get_cors_origins() -> list[str]:
+    origins = os.environ.get("CORS_ALLOW_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    return [origin.strip() for origin in origins.split(",") if origin.strip()]
+
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=get_cors_origins(),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -67,52 +36,54 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/predict_gemini", response_model=SalaryPrediction)
-def predict_gemini(payload: SalaryInput) -> SalaryPrediction:
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        print("WARNING: GEMINI_API_KEY not set. Cannot use Gemini.")
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY environment variable is not set.")
-
-    client = genai.Client(api_key=api_key)
-
-    system_prompt = f"""You are an expert compensation analyst and salary predictor.
-A user has provided their professional profile containing custom or niche job titles/industries.
-Your task is to estimate their current market salary in USD based on this profile.
-
-Rules:
-1. Output ONLY a valid, structured JSON object in this exact format: {{"predicted_salary": 150000.00}}
-2. Do not include markdown formatting like ```json or any other text.
-3. Be as accurate as possible based on standard tech/industry compensation data for the provided location and experience level.
-"""
-
-    prompt = json.dumps(payload.model_dump())
-    
-    try:
-        response = client.models.generate_content(
-            model='gemini-2.5-flash',
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                response_mime_type="application/json",
-            ),
-        )
-        prediction_data = json.loads(response.text)
-        return SalaryPrediction(**prediction_data)
-    except Exception as e:
-        print(f"Error calling Gemini: {e}")
-        raise HTTPException(status_code=500, detail="Failed to get prediction from Gemini API.")
+@app.get("/metadata", response_model=MetadataResponse)
+def metadata() -> MetadataResponse:
+    data = load_metadata()
+    return MetadataResponse(
+        categories=get_categories(),
+        metrics=data.get("metrics", {}),
+        feature_columns=data.get("feature_columns", []),
+        categorical_columns=data.get("categorical_columns", []),
+    )
 
 
 @app.post("/predict", response_model=SalaryPrediction)
 def predict_salary(payload: SalaryInput) -> SalaryPrediction:
     try:
-        model = load_model()
+        model_prediction = predict_with_model(payload)
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=503, detail="Train the model first with `pixi run train`."
         ) from exc
 
-    row = pd.DataFrame([payload.model_dump()])[FEATURE_COLUMNS]
-    prediction = float(model.predict(row)[0])
-    return SalaryPrediction(predicted_salary=round(prediction, 2))
+    categories = get_categories()
+    unknown_categories = find_unknown_categories(payload, categories)
+    confidence = score_confidence(unknown_categories)
+    warnings: list[str] = []
+
+    if confidence == "low":
+        try:
+            gemini_prediction = predict_with_gemini(payload)
+            return SalaryPrediction(
+                predicted_salary=gemini_prediction,
+                source="gemini",
+                confidence=confidence,
+                warnings=["Used Gemini because the input is outside the model training categories."],
+                unknown_categories=unknown_categories,
+                model_prediction=model_prediction,
+            )
+        except GeminiUnavailable:
+            warnings.append(
+                "Input is outside the model training categories; returned model prediction because Gemini was unavailable."
+            )
+
+    if confidence == "medium":
+        warnings.append("Some input values were outside the model training categories.")
+
+    return SalaryPrediction(
+        predicted_salary=model_prediction,
+        source="model",
+        confidence=confidence,
+        warnings=warnings,
+        unknown_categories=unknown_categories,
+    )
