@@ -1,19 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import StepOne from './components/StepOne';
 import StepTwo from './components/StepTwo';
 import StepThree from './components/StepThree';
 import ResultStep from './components/ResultStep';
-import { JOB_TITLES, INDUSTRIES, EDU_LEVELS, SIZES, LOCATIONS, WORK_MODES } from './constants';
+import { fetchMetadata, fetchPrediction } from './api';
+import type { CategoryOptions, PredictionResponse, SalaryFormData } from './types';
 import './App.css';
+
+const emptyOptions: CategoryOptions = {
+  job_title: [],
+  education_level: [],
+  industry: [],
+  company_size: [],
+  location: [],
+  remote_work: [],
+};
 
 function App() {
   const [step, setStep] = useState(1);
-  const [predictedSalary, setPredictedSalary] = useState<number | null>(null);
+  const [prediction, setPrediction] = useState<PredictionResponse | null>(null);
+  const [options, setOptions] = useState<CategoryOptions>(emptyOptions);
   const [isLoading, setIsLoading] = useState(false);
+  const [isMetadataLoading, setIsMetadataLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<SalaryFormData>({
     job_title: "",
     education_level: "",
     industry: "",
@@ -25,7 +37,28 @@ function App() {
     certifications: 2
   });
 
-  const updateField = (field: string, value: any) => {
+  useEffect(() => {
+    let isCurrent = true;
+
+    fetchMetadata()
+      .then((data) => {
+        if (!isCurrent) return;
+        setOptions({ ...emptyOptions, ...data.categories });
+      })
+      .catch((err: unknown) => {
+        if (!isCurrent) return;
+        setError(err instanceof Error ? err.message : "Failed to load prediction metadata.");
+      })
+      .finally(() => {
+        if (isCurrent) setIsMetadataLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const updateField = <K extends keyof SalaryFormData>(field: K, value: SalaryFormData[K]) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -33,34 +66,11 @@ function App() {
     setIsLoading(true);
     setError(null);
     try {
-      const isCustomJob = !JOB_TITLES.includes(formData.job_title);
-      const isCustomInd = !INDUSTRIES.includes(formData.industry);
-      const isCustomEdu = !EDU_LEVELS.includes(formData.education_level);
-      const isCustomSize = !SIZES.includes(formData.company_size);
-      const isCustomLoc = !LOCATIONS.includes(formData.location);
-      const isCustomMode = !WORK_MODES.includes(formData.remote_work);
-      
-      const hasCustomFields = isCustomJob || isCustomInd || isCustomEdu || isCustomSize || isCustomLoc || isCustomMode;
-
-      const endpoint = hasCustomFields ? 'http://127.0.0.1:8000/predict_gemini' : 'http://127.0.0.1:8000/predict';
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch prediction from ${hasCustomFields ? 'Gemini API' : 'ML Model'}. Ensure backend is running.`);
-      }
-
-      const data = await response.json();
-      setPredictedSalary(data.predicted_salary);
-      setStep(4); // Move to results step
-    } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred');
+      const data = await fetchPrediction(formData);
+      setPrediction(data);
+      setStep(4);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       setStep(4);
     } finally {
       setIsLoading(false);
@@ -70,7 +80,7 @@ function App() {
   const nextStep = () => setStep(s => Math.min(s + 1, 3));
   const prevStep = () => setStep(s => Math.max(s - 1, 1));
   const resetFlow = () => {
-    setPredictedSalary(null);
+    setPrediction(null);
     setError(null);
     setStep(1);
   };
@@ -88,8 +98,10 @@ function App() {
             <StepOne 
               key="step1"
               formData={formData} 
+              options={options}
               updateField={updateField} 
               nextStep={nextStep} 
+              isMetadataLoading={isMetadataLoading}
             />
           )}
           {step === 2 && (
@@ -105,6 +117,7 @@ function App() {
             <StepThree 
               key="step3"
               formData={formData} 
+              options={options}
               updateField={updateField} 
               prevStep={prevStep} 
               submitForm={submitForm}
@@ -114,7 +127,7 @@ function App() {
           {step === 4 && (
             <ResultStep 
               key="result"
-              salary={predictedSalary}
+              prediction={prediction}
               error={error}
               resetFlow={resetFlow}
             />

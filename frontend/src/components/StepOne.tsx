@@ -1,11 +1,19 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Pen } from "lucide-react";
-import { JOB_TITLES, INDUSTRIES } from "../constants";
+import type { CategoryOptions, SalaryFormData, UpdateField } from "../types";
 
-export default function StepOne({ formData, updateField, nextStep }: any) {
-  const [customJob, setCustomJob] = useState(!JOB_TITLES.includes(formData.job_title) && formData.job_title !== "");
-  const [customIndustry, setCustomIndustry] = useState(!INDUSTRIES.includes(formData.industry) && formData.industry !== "");
+type StepOneProps = {
+  formData: SalaryFormData;
+  options: CategoryOptions;
+  updateField: UpdateField;
+  nextStep: () => void;
+  isMetadataLoading: boolean;
+};
+
+export default function StepOne({ formData, options, updateField, nextStep, isMetadataLoading }: StepOneProps) {
+  const [customJob, setCustomJob] = useState(!options.job_title.includes(formData.job_title) && formData.job_title !== "");
+  const [customIndustry, setCustomIndustry] = useState(!options.industry.includes(formData.industry) && formData.industry !== "");
 
   return (
     <motion.div
@@ -32,7 +40,7 @@ export default function StepOne({ formData, updateField, nextStep }: any) {
       <div className="section">
         <h3>JOB TITLE</h3>
         <div className="pill-grid">
-          {JOB_TITLES.map((job) => (
+          {options.job_title.map((job) => (
             <button 
               key={job} 
               type="button"
@@ -66,7 +74,7 @@ export default function StepOne({ formData, updateField, nextStep }: any) {
       <div className="section">
         <h3>INDUSTRY</h3>
         <div className="pill-grid">
-          {INDUSTRIES.map((ind) => (
+          {options.industry.map((ind) => (
             <button 
               key={ind} 
               type="button"
@@ -98,8 +106,8 @@ export default function StepOne({ formData, updateField, nextStep }: any) {
       </div>
 
       <div className="card-footer" style={{ justifyContent: 'flex-end' }}>
-        <button className="nav-btn primary" onClick={nextStep} disabled={!formData.job_title || !formData.industry}>
-          Continue &rarr;
+        <button className="nav-btn primary" onClick={nextStep} disabled={isMetadataLoading || !formData.job_title || !formData.industry}>
+          {isMetadataLoading ? "Loading..." : "Continue >"}
         </button>
       </div>
     </motion.div>
