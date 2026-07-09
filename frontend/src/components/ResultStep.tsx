@@ -1,8 +1,16 @@
 import { useEffect, useState } from "react";
 import { motion, useSpring } from "framer-motion";
+import type { PredictionResponse } from "../types";
 
-export default function ResultStep({ salary, error, resetFlow }: any) {
+type ResultStepProps = {
+  prediction: PredictionResponse | null;
+  error: string | null;
+  resetFlow: () => void;
+};
+
+export default function ResultStep({ prediction, error, resetFlow }: ResultStepProps) {
   const [displayValue, setDisplayValue] = useState(0);
+  const salary = prediction?.predicted_salary ?? null;
   
   const springValue = useSpring(0, {
     bounce: 0,
@@ -64,6 +72,19 @@ export default function ResultStep({ salary, error, resetFlow }: any) {
       >
         {formattedSalary}
       </motion.div>
+
+      {prediction && (
+        <div className="prediction-meta">
+          <span>Source: {prediction.source}</span>
+          <span>Confidence: {prediction.confidence}</span>
+          {prediction.model_prediction !== null && (
+            <span>Model estimate: {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(prediction.model_prediction)}</span>
+          )}
+          {prediction.warnings.map((warning) => (
+            <p key={warning}>{warning}</p>
+          ))}
+        </div>
+      )}
 
       <motion.button 
         initial={{ opacity: 0 }}

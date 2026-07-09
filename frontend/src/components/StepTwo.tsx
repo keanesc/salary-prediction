@@ -1,6 +1,14 @@
 import { motion } from "framer-motion";
+import type { SalaryFormData, UpdateField } from "../types";
 
-export default function StepTwo({ formData, updateField, nextStep, prevStep }: any) {
+type StepTwoProps = {
+  formData: SalaryFormData;
+  updateField: UpdateField;
+  nextStep: () => void;
+  prevStep: () => void;
+};
+
+export default function StepTwo({ formData, updateField, nextStep, prevStep }: StepTwoProps) {
   return (
     <motion.div
       initial={{ opacity: 0, x: 20 }}
@@ -39,7 +47,7 @@ export default function StepTwo({ formData, updateField, nextStep, prevStep }: a
             min="0" max="30" 
             className="custom-range"
             value={formData.experience_years}
-            onChange={(e) => updateField("experience_years", parseInt(e.target.value))}
+            onChange={(e) => updateField("experience_years", Number.parseInt(e.target.value))}
           />
           <div className="slider-limits">
             <span>0</span>
@@ -62,7 +70,7 @@ export default function StepTwo({ formData, updateField, nextStep, prevStep }: a
             min="1" max="40" 
             className="custom-range"
             value={formData.skills_count}
-            onChange={(e) => updateField("skills_count", parseInt(e.target.value))}
+            onChange={(e) => updateField("skills_count", Number.parseInt(e.target.value))}
           />
           <div className="slider-limits">
             <span>1</span>
@@ -85,7 +93,7 @@ export default function StepTwo({ formData, updateField, nextStep, prevStep }: a
             min="0" max="15" 
             className="custom-range"
             value={formData.certifications}
-            onChange={(e) => updateField("certifications", parseInt(e.target.value))}
+            onChange={(e) => updateField("certifications", Number.parseInt(e.target.value))}
           />
           <div className="slider-limits">
             <span>0</span>

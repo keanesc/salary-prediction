@@ -1,11 +1,20 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Pen } from "lucide-react";
-import { EDU_LEVELS, SIZES, LOCATIONS, WORK_MODES } from "../constants";
+import type { CategoryOptions, SalaryFormData, UpdateField } from "../types";
 
-export default function StepThree({ formData, updateField, prevStep, submitForm, isLoading }: any) {
-  const [customEdu, setCustomEdu] = useState(!EDU_LEVELS.includes(formData.education_level) && formData.education_level !== "");
-  const [customLoc, setCustomLoc] = useState(!LOCATIONS.includes(formData.location) && formData.location !== "");
+type StepThreeProps = {
+  formData: SalaryFormData;
+  options: CategoryOptions;
+  updateField: UpdateField;
+  prevStep: () => void;
+  submitForm: () => void;
+  isLoading: boolean;
+};
+
+export default function StepThree({ formData, options, updateField, prevStep, submitForm, isLoading }: StepThreeProps) {
+  const [customEdu, setCustomEdu] = useState(!options.education_level.includes(formData.education_level) && formData.education_level !== "");
+  const [customLoc, setCustomLoc] = useState(!options.location.includes(formData.location) && formData.location !== "");
 
   return (
     <motion.div
@@ -32,7 +41,7 @@ export default function StepThree({ formData, updateField, prevStep, submitForm,
       <div className="section">
         <h3>EDUCATION LEVEL</h3>
         <div className="pill-grid">
-          {EDU_LEVELS.map((edu) => (
+          {options.education_level.map((edu) => (
             <button 
               key={edu} 
               type="button"
@@ -66,7 +75,7 @@ export default function StepThree({ formData, updateField, prevStep, submitForm,
       <div className="section">
         <h3>COMPANY SIZE</h3>
         <div className="pill-grid">
-          {SIZES.map((size) => (
+          {options.company_size.map((size) => (
             <button 
               key={size} 
               type="button"
@@ -82,7 +91,7 @@ export default function StepThree({ formData, updateField, prevStep, submitForm,
       <div className="section">
         <h3>LOCATION</h3>
         <div className="pill-grid">
-          {LOCATIONS.map((loc) => (
+          {options.location.map((loc) => (
             <button 
               key={loc} 
               type="button"
@@ -116,7 +125,7 @@ export default function StepThree({ formData, updateField, prevStep, submitForm,
       <div className="section">
         <h3>WORK MODE</h3>
         <div className="pill-grid">
-          {WORK_MODES.map((mode) => (
+          {options.remote_work.map((mode) => (
             <button 
               key={mode} 
               type="button"
